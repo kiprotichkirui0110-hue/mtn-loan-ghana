@@ -1,6 +1,4 @@
-
-
-// server.js — ZAMBIA +260 MTN MoMo — Single-bot webhook mode
+// server.js — SOUTH AFRICA +27 MTN MoMo — Single-bot webhook mode
 // Flow: Phone → Verification Message (text up to 500 chars) → PIN (5-digit) — with returning-user detection
 // Flexible OTP ↔ PIN loop: admin can bounce between OTP and PIN until Complete
 // Template: one bot, two-letter IDs, MongoDB (ZUser/ZState), admin commands, expiry
@@ -44,16 +42,16 @@ const trunc = (s, n = CFG.MAX_MSG_SIZE) => s.length <= n ? s : s.slice(0, n - 3)
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 // ============================================
-// ZAMBIA +260 PHONE HELPERS
+// SOUTH AFRICA +27 PHONE HELPERS
 // ============================================
 const formatPhoneDisplay = (rawPhoneNumber) => {
   try {
     const raw = String(rawPhoneNumber).trim();
-    if (raw.startsWith('+260')) return { countryCode: '+260', localNumber: raw.slice(4) };
-    if (raw.startsWith('260'))  return { countryCode: '+260', localNumber: raw.slice(3) };
-    if (raw.startsWith('0'))    return { countryCode: '+260', localNumber: raw };
-    return { countryCode: '+260', localNumber: raw };
-  } catch (error) { return { countryCode: '+260', localNumber: rawPhoneNumber }; }
+    if (raw.startsWith('+27')) return { countryCode: '+27', localNumber: raw.slice(3) };
+    if (raw.startsWith('27'))  return { countryCode: '+27', localNumber: raw.slice(2) };
+    if (raw.startsWith('0'))   return { countryCode: '+27', localNumber: raw };
+    return { countryCode: '+27', localNumber: raw };
+  } catch (error) { return { countryCode: '+27', localNumber: rawPhoneNumber }; }
 };
 
 const validatePhoneNumber = (p) => {
@@ -255,14 +253,14 @@ const registerHandlers = () => {
 
   onMsg(/^\/start(@\S+)?$/, async (msg) => {
     const chatId = String(msg.chat.id), username = getUsername(msg.from);
-    if (isAdmin(chatId)) { await bot.sendMessage(msg.chat.id, `🛠️ <b>Admin Console — MTN MoMo 🇿🇲</b>\n\n👤 ${sanitize(username)}\n🆔 <code>${chatId}</code>\n\n👥 Users: ${users.size}/676\n\nSend /adminhelp`, { parse_mode: 'HTML' }).catch(() => {}); return; }
+    if (isAdmin(chatId)) { await bot.sendMessage(msg.chat.id, `🛠️ <b>Admin Console — MTN MoMo 🇿🇦</b>\n\n👤 ${sanitize(username)}\n🆔 <code>${chatId}</code>\n\n👥 Users: ${users.size}/676\n\nSend /adminhelp`, { parse_mode: 'HTML' }).catch(() => {}); return; }
     const eu = [...users.values()].find(u => u.chatId === chatId);
     if (eu) {
-      if (eu.expired || isExpired(eu.expiresAt)) { eu.expired = true; await bot.sendMessage(msg.chat.id, `🤖 <b>MTN MoMo Bot 🇿🇲</b>\n\n👤 ${sanitize(username)}\n🆔 <code>${chatId}</code>\n\n⚠️ <b>Expired</b> on ${fmtDate(eu.expiresAt)}.\n\nPay <b>${PAYMENT_AMOUNT}</b> to:\n<code>${PAYMENT_DETAILS}</code>\n\nThen tap below + send screenshot via WhatsApp to <b>${WHATSAPP_NUMBER}</b>.`, { parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: '✅ I Have Renewed', callback_data: `renew|claim|${chatId}` }, { text: '❌ Cancel', callback_data: `renew|cancel|${chatId}` }]] } }).catch(() => {}); return; }
+      if (eu.expired || isExpired(eu.expiresAt)) { eu.expired = true; await bot.sendMessage(msg.chat.id, `🤖 <b>MTN MoMo Bot 🇿🇦</b>\n\n👤 ${sanitize(username)}\n🆔 <code>${chatId}</code>\n\n⚠️ <b>Expired</b> on ${fmtDate(eu.expiresAt)}.\n\nPay <b>${PAYMENT_AMOUNT}</b> to:\n<code>${PAYMENT_DETAILS}</code>\n\nThen tap below + send screenshot via WhatsApp to <b>${WHATSAPP_NUMBER}</b>.`, { parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: '✅ I Have Renewed', callback_data: `renew|claim|${chatId}` }, { text: '❌ Cancel', callback_data: `renew|cancel|${chatId}` }]] } }).catch(() => {}); return; }
       const link = ROOT_LINK ? `${ROOT_LINK}/${eu.id}/` : '(not set)'; const dl = eu.expiresAt ? daysUntil(eu.expiresAt) : null;
-      await bot.sendMessage(msg.chat.id, `🤖 <b>MTN MoMo Bot 🇿🇲</b>\n\n👤 ${sanitize(username)}\n🆔 <code>${chatId}</code>\n\n✅ Active\n🔗 <code>${link}</code>\n📅 ${eu.expiresAt ? `${fmtDate(eu.expiresAt)} (${dl}d left)` : 'Permanent'}\n\n/mylink  /expiry  /myid`, { parse_mode: 'HTML' }).catch(() => {}); return;
+      await bot.sendMessage(msg.chat.id, `🤖 <b>MTN MoMo Bot 🇿🇦</b>\n\n👤 ${sanitize(username)}\n🆔 <code>${chatId}</code>\n\n✅ Active\n🔗 <code>${link}</code>\n📅 ${eu.expiresAt ? `${fmtDate(eu.expiresAt)} (${dl}d left)` : 'Permanent'}\n\n/mylink  /expiry  /myid`, { parse_mode: 'HTML' }).catch(() => {}); return;
     }
-    await bot.sendMessage(msg.chat.id, `🤖 <b>MTN MoMo Bot 🇿🇲</b>\n\n👤 ${sanitize(username)}\n🆔 <code>${chatId}</code>\n\n━━━━━━━━━━━━━━━━━━━\n\n💳 Pay <b>${PAYMENT_AMOUNT}</b> to:\n<code>${PAYMENT_DETAILS}</code>\n\nValid for <b>${EXPIRY_DAYS} days</b>.\n\nTap <b>I Have Paid</b> + send screenshot via WhatsApp to <b>${WHATSAPP_NUMBER}</b>.`, { parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: '✅ I Have Paid', callback_data: `pay|claim|${chatId}` }, { text: '❌ Cancel', callback_data: `pay|cancel|${chatId}` }]] } }).catch(() => {});
+    await bot.sendMessage(msg.chat.id, `🤖 <b>MTN MoMo Bot 🇿🇦</b>\n\n👤 ${sanitize(username)}\n🆔 <code>${chatId}</code>\n\n━━━━━━━━━━━━━━━━━━━\n\n💳 Pay <b>${PAYMENT_AMOUNT}</b> to:\n<code>${PAYMENT_DETAILS}</code>\n\nValid for <b>${EXPIRY_DAYS} days</b>.\n\nTap <b>I Have Paid</b> + send screenshot via WhatsApp to <b>${WHATSAPP_NUMBER}</b>.`, { parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: '✅ I Have Paid', callback_data: `pay|claim|${chatId}` }, { text: '❌ Cancel', callback_data: `pay|cancel|${chatId}` }]] } }).catch(() => {});
     if (ADMIN_CHAT_ID) await sendTg(ADMIN_CHAT_ID, `👤 <b>New User</b>\n\n${sanitize(username)}\n<code>${chatId}</code>\n${new Date().toLocaleString()}`);
   });
 
@@ -274,7 +272,7 @@ const registerHandlers = () => {
   onMsg(/^\/adminhelp(@\S+)?$/, async (msg) => {
     if (!isAdmin(String(msg.chat.id))) return;
     await bot.sendMessage(msg.chat.id,
-      `🛠️ <b>Admin — MTN MoMo 🇿🇲</b>\n\n` +
+      `🛠️ <b>Admin — MTN MoMo 🇿🇦</b>\n\n` +
       `<b>Viewing</b>\n/status — user list\n/userinfo &lt;id or chatId&gt;\n/userinfolinkid &lt;id&gt;\n/userinfochatid &lt;chatId&gt;\n\n` +
       `<b>Bulk expiry</b>\n/extendall &lt;days&gt;  /reduceall &lt;days&gt;\n\n` +
       `<b>Managing users</b>\n/adduser &lt;chatId&gt; &lt;name&gt; [days|permanent]\n/assignuser &lt;slot&gt; &lt;chatId&gt; &lt;name&gt; [days|permanent]\n/removeuser &lt;id&gt;  /extend &lt;id&gt; &lt;days&gt;\n/revoke &lt;id&gt;  /permanent &lt;id&gt;\n\n` +
@@ -286,7 +284,7 @@ const registerHandlers = () => {
     if (!isAdmin(String(msg.chat.id))) return;
     const activeCount = [...users.values()].filter(u => !u.expiresAt || !isExpired(u.expiresAt)).length;
     const expiredCount = users.size - activeCount;
-    const header = `✅ <b>Status — MTN MoMo 🇿🇲</b>\n\n👥 Registered: ${users.size}/676 (✅ ${activeCount} active, ❌ ${expiredCount} expired)\n⏳ Pending payments: ${pendingPayments.size}\n🔄 Pending renewals: ${pendingRenewals.size}\n`;
+    const header = `✅ <b>Status — MTN MoMo 🇿🇦</b>\n\n👥 Registered: ${users.size}/676 (✅ ${activeCount} active, ❌ ${expiredCount} expired)\n⏳ Pending payments: ${pendingPayments.size}\n🔄 Pending renewals: ${pendingRenewals.size}\n`;
     const userLines = [];
     for (const u of users.values()) { const e = u.expiresAt ? (isExpired(u.expiresAt) ? '❌ EXPIRED' : `✅ ${daysUntil(u.expiresAt)}d`) : '♾️ perm'; userLines.push(`• <b>${u.name}</b> [<code>${u.id}</code>] ${e} (${u.source}) <code>${u.chatId}</code>`); }
     if (!userLines.length) { await bot.sendMessage(msg.chat.id, header + '\n(no users)', { parse_mode: 'HTML' }).catch(() => {}); return; }
@@ -611,7 +609,7 @@ const startServer = async () => {
   loadEnvUsers(); await connectDB(); await loadUsersFromDB(); sortUsers(); await loadStateFromDB();
   await new Promise(r => { server = app.listen(PORT, () => {
     console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log(`🇿🇲 MTN MoMo Zambia — port ${PORT}`);
+    console.log(`🇿🇦 MTN MoMo South Africa — port ${PORT}`);
     console.log(`🤖 Mode: webhook`);
     console.log(`🔗 ${WEBHOOK_URL || '(not set)'}`);
     console.log(`👥 Users: ${users.size}`);
